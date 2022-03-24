@@ -3,9 +3,9 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
-using ServicesTestFramework.WebAppTools.Authorization.Options;
+using ServicesTestFramework.WebAppTools.Authentication.Options;
 
-namespace ServicesTestFramework.WebAppTools.Authorization.Factories
+namespace ServicesTestFramework.WebAppTools.Authentication.Factories
 {
     public sealed class TestAuthTokenFactory : IAuthTokenFactory
     {

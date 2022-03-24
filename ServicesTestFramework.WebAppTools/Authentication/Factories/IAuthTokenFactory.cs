@@ -1,6 +1,6 @@
 ﻿using System.Security.Claims;
 
-namespace ServicesTestFramework.WebAppTools.Authorization.Factories
+namespace ServicesTestFramework.WebAppTools.Authentication.Factories
 {
     public interface IAuthTokenFactory
     {

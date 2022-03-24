@@ -5,8 +5,8 @@ using FluentAssertions;
 using Microsoft.AspNetCore.Mvc.Testing;
 using RestEase;
 using ServicesTestFramework.ExampleApi;
-using ServicesTestFramework.WebAppTools.Authorization.Extensions;
-using ServicesTestFramework.WebAppTools.Authorization.Factories;
+using ServicesTestFramework.WebAppTools.Authentication.Extensions;
+using ServicesTestFramework.WebAppTools.Authentication.Factories;
 using ServicesTestFramework.WebAppTools.Extensions;
 using ServicesTestFramework.WebAppTools.Tests.Controllers;
 using Xunit;
@@ -14,13 +14,13 @@ using Xunit.Abstractions;
 
 namespace ServicesTestFramework.WebAppTools.Tests
 {
-    public class AuthorizationTests : IClassFixture<WebApplicationFactory<Startup>>
+    public class AuthenticationTests : IClassFixture<WebApplicationFactory<Startup>>
     {
         private WebApplicationFactory<Startup> ApplicationFactory { get; }
         private ITestOutputHelper OutputHelper { get; }
         protected IAuthTokenFactory AuthTokenFactory { get; } = TestAuthTokenFactory.Instance;
 
-        public AuthorizationTests(WebApplicationFactory<Startup> factory, ITestOutputHelper testOutputHelper)
+        public AuthenticationTests(WebApplicationFactory<Startup> factory, ITestOutputHelper testOutputHelper)
         {
             ApplicationFactory = factory;
             OutputHelper = testOutputHelper;

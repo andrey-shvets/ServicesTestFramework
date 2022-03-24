@@ -1,9 +1,9 @@
 ﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
-using ServicesTestFramework.WebAppTools.Authorization.Options;
+using ServicesTestFramework.WebAppTools.Authentication.Options;
 
-namespace ServicesTestFramework.WebAppTools.Authorization.Extensions
+namespace ServicesTestFramework.WebAppTools.Authentication.Extensions
 {
     public static class ServiceCollectionExtensions
     {
@@ -12,7 +12,12 @@ namespace ServicesTestFramework.WebAppTools.Authorization.Extensions
             const string AuthScheme = "MockAuth";
 
             services
-                .AddAuthentication(AuthScheme)
+                .AddAuthentication(options =>
+                {
+                    options.DefaultScheme = AuthScheme;
+                    options.DefaultAuthenticateScheme = AuthScheme;
+                    options.DefaultChallengeScheme = AuthScheme;
+                })
                 .AddScheme<JwtBearerOptions, JwtBearerHandler>(AuthScheme, options => options.TokenValidationParameters = new TokenValidationParameters
                 {
                     ValidateAudience = false,

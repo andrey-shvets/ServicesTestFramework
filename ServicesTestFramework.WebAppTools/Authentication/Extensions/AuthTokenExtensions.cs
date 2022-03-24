@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Security.Claims;
 using Microsoft.IdentityModel.JsonWebTokens;
-using ServicesTestFramework.WebAppTools.Authorization.Factories;
+using ServicesTestFramework.WebAppTools.Authentication.Factories;
 
-namespace ServicesTestFramework.WebAppTools.Authorization.Extensions
+namespace ServicesTestFramework.WebAppTools.Authentication.Extensions
 {
     public static class AuthTokenExtensions
     {

@@ -1,7 +1,7 @@
 ﻿using System.Linq;
 using Microsoft.IdentityModel.Tokens;
 
-namespace ServicesTestFramework.WebAppTools.Authorization.Options
+namespace ServicesTestFramework.WebAppTools.Authentication.Options
 {
     internal static class TestJwtTokenOptions
     {
