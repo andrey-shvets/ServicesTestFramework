@@ -9,6 +9,11 @@ namespace ServicesTestFramework.WebAppTools.Tests
     {
         protected ITestOutputHelper OutputHelper { get; }
 
+        static BaseTest()
+        {
+            ExceptionInterceptor.InitializeExceptionCapture();
+        }
+
         protected BaseTest(ITestOutputHelper outputHelper)
         {
             OutputHelper = outputHelper;
@@ -16,7 +21,7 @@ namespace ServicesTestFramework.WebAppTools.Tests
 
         public virtual void Dispose()
         {
-            if (ExceptionInterceptor.CurrentTestException is ApiException apiException &&
+            if (ExceptionInterceptor.LastCapturedException is ApiException apiException &&
                 !string.IsNullOrWhiteSpace(apiException.Content))
                 OutputHelper?.WriteLine($"ApiException content: {apiException.Content}");
         }
