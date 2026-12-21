@@ -1,5 +1,4 @@
 ﻿using System.Security.Claims;
-using ServicesTestFramework.ExampleApi;
 using ServicesTestFramework.WebAppTools.Authentication;
 using ServicesTestFramework.WebAppTools.Extensions;
 using ServicesTestFramework.WebAppTools.Tests.Controllers;
@@ -13,7 +12,7 @@ public class MockAuthenticationFakeTokenTests : BaseTest
     [Before(Class)]
     public static void ClassSetup()
     {
-        var httpClient = new WebApplicationBuilder<Startup>()
+        var httpClient = new WebApplicationBuilder<Program>()
             .AddMockAuthentication()
             .CreateClient();
 

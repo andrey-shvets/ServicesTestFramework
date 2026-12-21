@@ -577,3 +577,14 @@ dotnet_style_prefer_is_null_check_over_reference_equality_method = true:suggesti
 indent_style = space
 indent_size = 2
 tab_width = 2
+
+[*.cs]
+# Repo style: explicit 'if (x is null) throw' instead of '?? throw'.
+dotnet_diagnostic.IDE0270.severity = none
+
+# Test code
+[tests/**.cs]
+# Logging performance (LoggerMessage delegates) does not matter in tests.
+dotnet_diagnostic.CA1848.severity = none
+# TUnit creates a new class instance per test, so tests may store a container in a property for [After(Test)] cleanup.
+dotnet_diagnostic.TUnit0018.severity = none

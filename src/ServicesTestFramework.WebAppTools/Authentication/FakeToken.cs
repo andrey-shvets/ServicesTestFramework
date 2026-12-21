@@ -1,13 +1,14 @@
-﻿using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Tokens;
 
 namespace ServicesTestFramework.WebAppTools.Authentication;
 
 public class FakeToken
 {
     private const string UserIdClaimKey = "UserId";
-    private IList<Claim> Claims { get; } = new List<Claim>();
+    private List<Claim> Claims { get; } = [];
 
     private FakeToken(Claim claim) => Claims.Add(claim);
 
@@ -75,8 +76,16 @@ public class FakeToken
 
     public static string FromClaims(params Claim[] claims)
     {
-        var securityTokenHandler = new JwtSecurityTokenHandler();
-        var token = new JwtSecurityToken(TestJwtTokenOptions.Issuer, audience: null, claims, notBefore: null, DateTime.UtcNow.AddYears(value: 1), TestJwtTokenOptions.SigningCredentials);
-        return $"{JwtBearerDefaults.AuthenticationScheme} {securityTokenHandler.WriteToken(token)}";
+        var descriptor = new SecurityTokenDescriptor
+        {
+            Issuer = TestJwtTokenOptions.Issuer,
+            Subject = new ClaimsIdentity(claims),
+            Expires = DateTime.UtcNow.AddYears(1),
+            SigningCredentials = TestJwtTokenOptions.SigningCredentials
+        };
+
+        var token = new JsonWebTokenHandler().CreateToken(descriptor);
+
+        return $"{JwtBearerDefaults.AuthenticationScheme} {token}";
     }
 }

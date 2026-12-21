@@ -1,46 +1,59 @@
-﻿using System.Text.RegularExpressions;
-using Ductus.FluentDocker.Commands;
-using Ductus.FluentDocker.Model.Containers;
-using Ductus.FluentDocker.Services;
+using System.Text.RegularExpressions;
+using Docker.DotNet;
+using Docker.DotNet.Models;
+using DotNet.Testcontainers.Configurations;
 
 namespace ServicesTestFramework.DatabaseContainers.Docker;
 
 internal static class DockerHostTools
 {
-    public static Container GetContainer(string containerName)
+    /// <summary>
+    /// Creates a Docker client for the same endpoint Testcontainers uses (DOCKER_HOST, Docker contexts, ~/.testcontainers.properties).
+    /// </summary>
+    public static IDockerClient CreateClient() =>
+        TestcontainersSettings.OS.DockerEndpointAuthConfig.GetDockerClientBuilder(Guid.Empty).Build();
+
+    public static Task<ContainerListResponse> GetContainerAsync(string containerName) =>
+        GetContainerByRegexAsync($"^{Regex.Escape(containerName)}$");
+
+    public static async Task<ContainerListResponse> GetContainerByRegexAsync(string pattern)
     {
-        var pattern = $"^{containerName}$";
-        var containerInfo = GetContainerByRegex(pattern);
+        using var client = CreateClient();
+
+        var containers = await client.Containers.ListContainersAsync(new ContainersListParameters { All = true }).ConfigureAwait(false);
+        var containerInfo = containers.FirstOrDefault(c => ContainerNames(c).Any(name => Regex.IsMatch(name, pattern, RegexOptions.IgnoreCase)));
 
         return containerInfo;
     }
 
-    public static Container GetContainerByRegex(string pattern)
+    public static async Task StopContainerAsync(string containerName)
     {
-        var dockerHost = DiscoverDockerHost();
+        var containerInfo = await GetContainerAsync(containerName).ConfigureAwait(false);
 
-        if (dockerHost is null)
-            return null;
+        if (containerInfo is null)
+            throw new InvalidOperationException($"Container '{containerName}' does not exist.");
 
-        var containers = dockerHost!.Host.InspectContainers(dockerHost.Certificates).Data;
-        var containerInfo = containers.FirstOrDefault(c => Regex.IsMatch(c.Name, pattern, RegexOptions.IgnoreCase));
+        using var client = CreateClient();
 
-        return containerInfo;
+        await client.Containers.StopContainerAsync(containerInfo.ID, new ContainerStopParameters()).ConfigureAwait(false);
     }
 
-    public static void StopContainer(string containerName)
+    public static async Task RemoveContainerAsync(string containerId)
     {
-        var containerInfo = GetContainer(containerName);
-        var dockerHost = DiscoverDockerHost();
+        using var client = CreateClient();
 
-        dockerHost.Host.Stop(containerInfo.Id, certificates: dockerHost.Certificates);
+        try
+        {
+            await client.Containers.RemoveContainerAsync(containerId, new ContainerRemoveParameters { Force = true }).ConfigureAwait(false);
+        }
+        catch (DockerApiException ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+        }
     }
 
-    public static IHostService DiscoverDockerHost()
-    {
-        var hosts = new Hosts().Discover();
-        var dockerHost = hosts.FirstOrDefault(x => x.IsNative) ?? hosts.FirstOrDefault(x => x.Name == "default");
-
-        return dockerHost;
-    }
+    /// <summary>
+    /// Docker API returns names with a leading slash, e.g. "/my_container".
+    /// </summary>
+    public static IEnumerable<string> ContainerNames(ContainerListResponse container) =>
+        (container.Names ?? []).Select(name => name.TrimStart('/'));
 }
