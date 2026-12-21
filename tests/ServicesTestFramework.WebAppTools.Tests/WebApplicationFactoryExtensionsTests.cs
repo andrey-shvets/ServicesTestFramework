@@ -1,14 +1,12 @@
 ﻿using System.Net;
-using ServicesTestFramework.ExampleApi;
 using ServicesTestFramework.WebAppTools.Extensions;
 using ServicesTestFramework.WebAppTools.Tests.Controllers;
-using Xunit;
 
 namespace ServicesTestFramework.WebAppTools.Tests;
 
-public class WebApplicationFactoryExtensionsTests : BaseTest, IClassFixture<WebApplicationBuilder<Startup>>
+public class WebApplicationFactoryExtensionsTests : BaseTest
 {
-    private WebApplicationBuilder<Startup> WebAppBuilder { get; } = new WebApplicationBuilder<Startup>();
+    private WebApplicationBuilder<Program> WebAppBuilder { get; } = new WebApplicationBuilder<Program>();
 
     [Test]
     public async Task WithWebHostConfiguration_CreatesWorkingServiceThatCanBeAccessedThroughHttpClient()

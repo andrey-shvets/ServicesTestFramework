@@ -1,75 +1,82 @@
-﻿using Ductus.FluentDocker.Commands;
+using Docker.DotNet.Models;
 
 namespace ServicesTestFramework.DatabaseContainers.Docker;
 
 public static class DockerTools
 {
+    private const ushort MySqlPort = 3306;
+
     /// <summary>
     /// Stops and removes container with the name specified by <paramref name="containerName"/> if it exists.
     /// </summary>
     /// <param name="containerName">Container name.</param>
-    public static void RemoveContainerIfExists(string containerName)
+    public static async Task RemoveContainerIfExistsAsync(string containerName)
     {
-        var dockerHost = DockerHostTools.DiscoverDockerHost();
+        var container = await DockerHostTools.GetContainerAsync(containerName).ConfigureAwait(false);
 
-        if (dockerHost is null)
+        if (container is null)
             return;
 
-        var containers = dockerHost!.Host.InspectContainers(dockerHost.Certificates).Data;
-        var containerInfo = containers.FirstOrDefault(c => string.Equals(c.Name, containerName, StringComparison.InvariantCultureIgnoreCase));
-
-        if (containerInfo is null)
-            return;
-
-        dockerHost.Host.Stop(containerInfo.Id, certificates: dockerHost.Certificates);
-        dockerHost.Host.RemoveContainer(containerInfo.Id, certificates: dockerHost.Certificates);
+        await DockerHostTools.RemoveContainerAsync(container.ID).ConfigureAwait(false);
     }
 
     /// <summary>
     /// Checks if container exists.
     /// </summary>
     /// <param name="containerName">Container name.</param>
-    /// <returns>Returns true if container specified by <paramref name="containerName"/> exists (in any state), and if there is no container with such name - false.</returns>
-    public static bool ContainerExists(string containerName)
+    /// <returns>True if container specified by <paramref name="containerName"/> exists (in any state), otherwise false.</returns>
+    public static async Task<bool> ContainerExistsAsync(string containerName)
     {
-        var container = DockerHostTools.GetContainer(containerName);
+        var container = await DockerHostTools.GetContainerAsync(containerName).ConfigureAwait(false);
 
         return container is not null;
     }
 
     /// <summary>
-    /// Checks if container exists and running, stopped containers considered not reusable too.
+    /// Checks if container exists and is running. Stopped containers are not considered reusable.
     /// </summary>
     /// <param name="containerName">Container name.</param>
-    /// <returns>Returns true if container specified by <paramref name="containerName"/> is running.</returns>
-    public static bool ContainerIsReusable(string containerName)
+    /// <returns>True if container specified by <paramref name="containerName"/> is running.</returns>
+    public static async Task<bool> ContainerIsReusableAsync(string containerName)
     {
-        var container = DockerHostTools.GetContainer(containerName);
+        var container = await DockerHostTools.GetContainerAsync(containerName).ConfigureAwait(false);
 
-        return container is not null && container.State.Running;
+        return container is not null && string.Equals(container.State, "running", StringComparison.OrdinalIgnoreCase);
     }
 
-    public static int GetMysqlPortForContainer(string containerName)
+    /// <summary>
+    /// Returns the host port mapped to MySQL port 3306 of the container with the specified name.
+    /// </summary>
+    public static async Task<int> GetMysqlPortForContainerAsync(string containerName)
     {
-        var pattern = $"^{containerName}$";
+        var container = await DockerHostTools.GetContainerAsync(containerName).ConfigureAwait(false);
 
-        return GetMysqlPortForContainerByRegex(pattern);
+        return GetMysqlPort(container, containerName);
     }
 
-    public static int GetMysqlPortForContainerByRegex(string pattern)
+    /// <summary>
+    /// Returns the host port mapped to MySQL port 3306 of the first container whose name matches <paramref name="pattern"/>.
+    /// </summary>
+    public static async Task<int> GetMysqlPortForContainerByRegexAsync(string pattern)
     {
-        var containerInfo = DockerHostTools.GetContainerByRegex(pattern);
+        var container = await DockerHostTools.GetContainerByRegexAsync(pattern).ConfigureAwait(false);
 
-        if (containerInfo is null)
-            throw new InvalidOperationException($"Couldn't find container with the name like '{pattern}', please check if it is running");
+        return GetMysqlPort(container, pattern);
+    }
 
-        var mysqlPortKey = "3306/tcp";
+    private static int GetMysqlPort(ContainerListResponse container, string nameOrPattern)
+    {
+        if (container is null)
+            throw new InvalidOperationException($"Couldn't find container with the name like '{nameOrPattern}', please check if it is running");
 
-        if (!containerInfo.NetworkSettings.Ports.ContainsKey(mysqlPortKey))
-            throw new InvalidOperationException($"Couldn't find open '{mysqlPortKey}' port in the container '{containerInfo.Name}', please check if mysql is running in the container.");
+        var port = container.Ports?.FirstOrDefault(p => p.PrivatePort == MySqlPort && p.Type == "tcp" && p.PublicPort is > 0);
 
-        var port = containerInfo!.NetworkSettings.Ports[mysqlPortKey].First().Port;
+        if (port is null)
+        {
+            var name = DockerHostTools.ContainerNames(container).FirstOrDefault();
+            throw new InvalidOperationException($"Couldn't find open '{MySqlPort}/tcp' port in the container '{name}', please check if mysql is running in the container.");
+        }
 
-        return port;
+        return port.PublicPort.Value;
     }
 }

@@ -1,6 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.Mvc.Testing;
 using NSubstitute;
-using ServicesTestFramework.ExampleApi;
 using ServicesTestFramework.ExampleApi.Services;
 using ServicesTestFramework.ExampleApi.Services.Interfaces;
 using ServicesTestFramework.WebAppTools.Extensions;
@@ -11,7 +10,10 @@ namespace ServicesTestFramework.WebAppTools.Tests;
 
 public class ConfigureServicesExtensionsTests : BaseTest
 {
-    private WebApplicationFactory<Startup> Factory { get; } = new WebApplicationFactory<Startup>();
+    private WebApplicationFactory<Program> Factory { get; } = new WebApplicationFactory<Program>();
+
+    [After(Test)]
+    public async Task DisposeFactory() => await Factory.DisposeAsync();
 
     [Test]
     public void Swap_MissingServiceTypeWithInstance_ThrowsInvalidOperationExceptionOnClientCreation()

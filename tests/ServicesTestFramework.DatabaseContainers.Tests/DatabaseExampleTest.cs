@@ -1,6 +1,5 @@
 ﻿using ServicesTestFramework.DatabaseContainers.Tests.Controllers;
 using ServicesTestFramework.DatabaseContainers.Tests.Fixtures;
-using ServicesTestFramework.ExampleApi;
 using ServicesTestFramework.WebAppTools.Extensions;
 
 namespace ServicesTestFramework.DatabaseContainers.Tests;
@@ -17,7 +16,7 @@ public class DatabaseExampleTest
             { "Database:ConnectionString", MySqlDatabaseFixture.Connection.ConnectionString }
         };
 
-        var client = new WebApplicationBuilder<Startup>()
+        var client = new WebApplicationBuilder<Program>()
             .AddConfiguration(imMemoryConfig)
             .CreateClient();
 

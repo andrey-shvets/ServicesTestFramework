@@ -4,7 +4,7 @@ trigger:
   batch: true
   branches:
     include:
-      - main
+      - master
   paths:
     include:
       - '*'
@@ -40,14 +40,13 @@ pool:
 
 variables:
   gitversionVerisonSpec: "5.10.1"
-  ${{ if eq( variables['Build.SourceBranchName'], 'main' ) }}:
+  ${{ if eq( variables['Build.SourceBranchName'], 'master' ) }}:
     packageVersionNumber: '$(MajorMinorPatch)'
     isMainBranch: true
-  ${{ if ne( variables['Build.SourceBranchName'], 'main' ) }}:
+  ${{ if ne( variables['Build.SourceBranchName'], 'master' ) }}:
     packageVersionNumber: '$(LegacySemVer)'
     isMainBranch: false
   buildProjectPath: '**/*.csproj'
-  testProjectsFilter: '$(System.DefaultWorkingDirectory)/tests/*.Tests/*.csproj'
   publishWebAppToolsProject: '$(System.DefaultWorkingDirectory)/src/**/ServicesTestFramework.WebAppTools.csproj'
   publishContainerProject: '$(System.DefaultWorkingDirectory)/src/**/ServicesTestFramework.DatabaseContainers.csproj'
   artifactName: 'VavaCars.ServicesTestFramework.nupkg'
@@ -55,6 +54,11 @@ variables:
   nugetPathToPublish: '$(Build.ArtifactStagingDirectory)/NugetPackage'
 
 steps:
+  - task: UseDotNet@2
+    displayName: Install .NET SDK
+    inputs:
+      useGlobalJson: true
+
   - task: gitversion/setup@0
     inputs:
       versionSpec: $(gitversionVerisonSpec)
@@ -78,7 +82,7 @@ steps:
     enabled: ${{ not(parameters.skipTests) }}
     inputs:
       command: 'test'
-      projects: $(testProjectsFilter)
+      publishTestResults: false
       arguments: '--configuration ${{ parameters.buildConfiguration }}'
 
   - task: DotNetCoreCLI@2

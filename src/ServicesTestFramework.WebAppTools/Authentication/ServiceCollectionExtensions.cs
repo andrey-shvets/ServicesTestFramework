@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -35,15 +35,10 @@ public static class ServiceCollectionExtensions
         return services;
     }
 
-    private class MockAuthenticationSchemeProvider : AuthenticationSchemeProvider
+    private sealed class MockAuthenticationSchemeProvider : AuthenticationSchemeProvider
     {
         public MockAuthenticationSchemeProvider(IOptions<AuthenticationOptions> options)
             : base(options, new Dictionary<string, AuthenticationScheme>())
-        {
-        }
-
-        protected MockAuthenticationSchemeProvider(IOptions<AuthenticationOptions> options, IDictionary<string, AuthenticationScheme> schemes)
-            : base(options, schemes)
         {
         }
 
