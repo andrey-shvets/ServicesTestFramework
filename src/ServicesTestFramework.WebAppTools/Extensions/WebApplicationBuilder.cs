@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
@@ -6,8 +6,8 @@ using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Testing;
 using ServicesTestFramework.WebAppTools.Authentication;
-using Xunit.Abstractions;
 
 namespace ServicesTestFramework.WebAppTools.Extensions;
 
@@ -152,14 +152,32 @@ public class WebApplicationBuilder<TEntryPoint> where TEntryPoint : class
     }
 
     /// <summary>
-    /// Adds an xUnit logger to the logging builder.
+    /// Captures the webapp's log records in memory. Get them in tests with <c>factory.Services.GetFakeLogCollector()</c>.
     /// </summary>
-    /// <param name="outputHelper">The <see cref="ITestOutputHelper"/> to use.</param>
-    /// <param name="logLevel">The minimum <see cref="LogLevel"/> to be logged.</param>
-    public WebApplicationBuilder<TEntryPoint> AddXUnitLogger(ITestOutputHelper outputHelper, LogLevel logLevel = LogLevel.Debug) =>
-        ConfigureLogging(logBuilder => logBuilder.AddXUnit(outputHelper,
-            options => options.Filter = (_, level) => level >= logLevel));
+    public WebApplicationBuilder<TEntryPoint> AddFakeLogging()
+    {
+        ServicesConfigurations.Add(services => services.AddFakeLogging());
 
+        return this;
+    }
+
+    /// <summary>
+    /// Captures the webapp's log records in memory. Get them in tests with <c>factory.Services.GetFakeLogCollector()</c>.
+    /// </summary>
+    /// <param name="configureCollector">
+    /// Collector settings: levels and categories to keep, and <see cref="FakeLogCollectorOptions.OutputSink"/>
+    /// to also write each record to the test output.
+    /// </param>
+    public WebApplicationBuilder<TEntryPoint> AddFakeLogging(Action<FakeLogCollectorOptions> configureCollector)
+    {
+        ServicesConfigurations.Add(services => services.AddFakeLogging(configureCollector));
+
+        return this;
+    }
+
+    /// <summary>
+    /// Apply changes to the webapp logging configuration.
+    /// </summary>
     public WebApplicationBuilder<TEntryPoint> ConfigureLogging(Action<ILoggingBuilder> loggingConfiguration)
     {
         ServicesConfigurations.Add(services =>

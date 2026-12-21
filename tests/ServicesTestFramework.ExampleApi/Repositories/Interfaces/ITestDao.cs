@@ -1,14 +1,12 @@
-﻿using ServicesTestFramework.ExampleApi.Repositories.Entities;
-
 namespace ServicesTestFramework.ExampleApi.Repositories.Interfaces;
 
 public interface ITestDao
 {
-    public Task<IEnumerable<FirstEntity>> GetFirst();
+    Task<int> CountFirst();
 
-    public Task<IEnumerable<SecondEntity>> GetSecond();
+    Task<int> CountSecond();
 
-    public Task<IEnumerable<ThirdEntity>> GetThird();
+    Task<int> CountThird();
 
-    public Task<IEnumerable<HotfixEntity>> GetHotfixTable();
+    Task<int> CountHotfix();
 }

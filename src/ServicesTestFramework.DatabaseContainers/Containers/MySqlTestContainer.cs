@@ -7,6 +7,11 @@ namespace ServicesTestFramework.DatabaseContainers.Containers;
 
 public class MySqlTestContainer
 {
+    /// <summary>
+    /// Image used when no image is set.
+    /// </summary>
+    public const string DefaultImage = "mysql:8.4";
+
     public MySqlContainer Container { get; init; }
     public DbConnection Connection { get; private set; }
 
@@ -21,13 +26,13 @@ public class MySqlTestContainer
         MySqlConfiguration configuration,
         string mountSourceFolder, string containerName,
         bool cleanupEnabled = true,
-        string imageTagName = null,
+        string imageTagName = DefaultImage,
         IDictionary<string, string> additionalEntryPointParams = null,
         IReadOnlyDictionary<string, string> environmentParams = null)
     {
         var entryPointParams = CombineEntryPointParams(additionalEntryPointParams);
         var mountSourcePath = Path.GetFullPath(mountSourceFolder);
-        var containerBuild = new MySqlBuilder()
+        var containerBuild = new MySqlBuilder(imageTagName)
             .WithDatabase(configuration.Database)
             .WithUsername(configuration.Username)
             .WithPassword(configuration.Password)
@@ -35,9 +40,6 @@ public class MySqlTestContainer
             .WithBindMount(mountSourcePath, "/var/lib/mysql")
             .WithEntrypoint(entryPointParams)
             .WithCleanUp(cleanupEnabled);
-
-        if (imageTagName is not null)
-            containerBuild = containerBuild.WithImage(imageTagName);
 
         if (environmentParams is not null)
             containerBuild = containerBuild.WithEnvironment(environmentParams);

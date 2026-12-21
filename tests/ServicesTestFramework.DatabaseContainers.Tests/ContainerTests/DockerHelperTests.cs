@@ -1,4 +1,4 @@
-﻿using ServicesTestFramework.DatabaseContainers.Docker;
+using ServicesTestFramework.DatabaseContainers.Docker;
 
 namespace ServicesTestFramework.DatabaseContainers.Tests.ContainerTests;
 
@@ -19,20 +19,22 @@ public class DockerHelperTests
 
         var testContainerConnectionString = testContainer.Connection.ConnectionString;
 
-        var mysqlPort = DockerTools.GetMysqlPortForContainer(containerName);
+        var mysqlPort = await DockerTools.GetMysqlPortForContainerAsync(containerName);
         testContainerConnectionString.Should().Contain($"Port={mysqlPort}");
 
         var containerNameWithoutFirstCharacter = containerName.Remove(0, 1);
-        Assert.Throws<InvalidOperationException>(() => DockerTools.GetMysqlPortForContainer(containerNameWithoutFirstCharacter));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => DockerTools.GetMysqlPortForContainerAsync(containerNameWithoutFirstCharacter));
 
         var containerNameWithoutLastCharacter = containerName.Remove(containerName.Length - 1, 1);
-        Assert.Throws<InvalidOperationException>(() => DockerTools.GetMysqlPortForContainer(containerNameWithoutLastCharacter));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => DockerTools.GetMysqlPortForContainerAsync(containerNameWithoutLastCharacter));
     }
 
     [Test]
     public async Task GetMysqlPortForContainerByRegex_ReturnsPortOfMysqlDatabase_RunningInTheSpecifiedContainer()
     {
-        var containerName = $"testContainerRegex_{DateTime.Now.Ticks}";
+        // Tests run in parallel and other containers stay alive, so both patterns must match only this test's container.
+        var uniqueId = Guid.NewGuid().ToString("N");
+        var containerName = $"regex{uniqueId}_{DateTime.Now.Ticks}";
         var testContainer = await new MySqlContainerBuilder()
             .SetDatabaseConfiguration(DatabaseName, UserName, Password)
             .SetContainerName(containerName)
@@ -40,16 +42,16 @@ public class DockerHelperTests
 
         var testContainerConnectionString = testContainer.Connection.ConnectionString;
 
-        var containerNamePrefixPattern = @"^testContainer";
-        var prefixPort = DockerTools.GetMysqlPortForContainerByRegex(containerNamePrefixPattern);
+        var containerNamePrefixPattern = $"^regex{uniqueId}";
+        var prefixPort = await DockerTools.GetMysqlPortForContainerByRegexAsync(containerNamePrefixPattern);
         testContainerConnectionString.Should().Contain($"Port={prefixPort}");
 
-        var containerNameEndPattern = @"_\d+$";
-        var endPort = DockerTools.GetMysqlPortForContainerByRegex(containerNameEndPattern);
+        var containerNameEndPattern = $@"{uniqueId}_\d+$";
+        var endPort = await DockerTools.GetMysqlPortForContainerByRegexAsync(containerNameEndPattern);
         testContainerConnectionString.Should().Contain($"Port={endPort}");
 
         var nonExistentContainerPattern = @"x_testContainer";
-        Assert.Throws<InvalidOperationException>(() => DockerTools.GetMysqlPortForContainerByRegex(nonExistentContainerPattern));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => DockerTools.GetMysqlPortForContainerByRegexAsync(nonExistentContainerPattern));
     }
 
     [Test]
@@ -61,11 +63,11 @@ public class DockerHelperTests
             .SetContainerName(containerName)
             .StartContainer();
 
-        DockerTools.ContainerExists(containerName).Should().BeTrue();
-        DockerTools.RemoveContainerIfExists(containerName);
-        DockerTools.ContainerExists(containerName).Should().BeFalse();
+        (await DockerTools.ContainerExistsAsync(containerName)).Should().BeTrue();
+        await DockerTools.RemoveContainerIfExistsAsync(containerName);
+        (await DockerTools.ContainerExistsAsync(containerName)).Should().BeFalse();
 
-        DockerTools.RemoveContainerIfExists(containerName);
+        await DockerTools.RemoveContainerIfExistsAsync(containerName);
     }
 
     [Test]
@@ -77,14 +79,14 @@ public class DockerHelperTests
             .SetContainerName(containerName)
             .StartContainer();
 
-        DockerTools.ContainerIsReusable(containerName).Should().BeTrue();
+        (await DockerTools.ContainerIsReusableAsync(containerName)).Should().BeTrue();
 
-        DockerHostTools.StopContainer(containerName);
+        await DockerHostTools.StopContainerAsync(containerName);
 
-        DockerTools.ContainerExists(containerName).Should().BeTrue();
-        DockerTools.ContainerIsReusable(containerName).Should().BeFalse();
+        (await DockerTools.ContainerExistsAsync(containerName)).Should().BeTrue();
+        (await DockerTools.ContainerIsReusableAsync(containerName)).Should().BeFalse();
 
-        DockerTools.RemoveContainerIfExists(containerName);
-        DockerTools.ContainerIsReusable(containerName).Should().BeFalse();
+        await DockerTools.RemoveContainerIfExistsAsync(containerName);
+        (await DockerTools.ContainerIsReusableAsync(containerName)).Should().BeFalse();
     }
 }

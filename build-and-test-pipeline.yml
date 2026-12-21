@@ -20,20 +20,24 @@ pool:
 
 variables:
   gitversionVerisonSpec: "6.4.0"
-  ${{ if eq( variables['Build.SourceBranchName'], 'main' ) }}:
+  ${{ if eq( variables['Build.SourceBranchName'], 'master' ) }}:
     packageVersionNumber: '$(MajorMinorPatch)'
     isMainBranch: true
-  ${{ if ne( variables['Build.SourceBranchName'], 'main' ) }}:
-    packageVersionNumber: '$(LegacySemVer)'
+  ${{ if ne( variables['Build.SourceBranchName'], 'master' ) }}:
+    packageVersionNumber: '$(SemVer)'
     isMainBranch: false
   buildProjectPath: '**/*.csproj'
-  testProjectsFilter: '$(System.DefaultWorkingDirectory)/tests/*.Tests/*.csproj'
   publishWebAppToolsProject: '$(System.DefaultWorkingDirectory)/src/**/ServicesTestFramework.WebAppTools.csproj'
   publishContainerProject: '$(System.DefaultWorkingDirectory)/src/**/ServicesTestFramework.DatabaseContainers.csproj'
   nugetPackagesToPack: '$(System.DefaultWorkingDirectory)/src/**/*.csproj'
   nugetPathToPublish: '$(Build.ArtifactStagingDirectory)/NugetPackage'
 
 steps:
+  - task: UseDotNet@2
+    displayName: Install .NET SDK
+    inputs:
+      useGlobalJson: true
+
   - task: gitversion/setup@0
     inputs:
       versionSpec: $(gitversionVerisonSpec)
@@ -51,13 +55,13 @@ steps:
     enabled: ${{ not(parameters.skipTests) }}
     inputs:
       command: 'test'
-      projects: $(testProjectsFilter)
-      arguments: '--configuration ${{ parameters.buildConfiguration }} --collect:"XPlat Code Coverage" --settings "./coverlet.runsettings.xml"' 
+      publishTestResults: false
+      arguments: '--configuration ${{ parameters.buildConfiguration }} --coverage --coverage-output-format cobertura --coverage-settings "$(System.DefaultWorkingDirectory)/coverage.settings.xml" --results-directory "$(Agent.TempDirectory)"'
 
   - task: ReportGenerator@5
     displayName: 'Merge code coverage reports'
     inputs:
-      reports: '$(Agent.TempDirectory)/**/coverage.cobertura.xml'
+      reports: '$(Agent.TempDirectory)/**/*.cobertura.xml'
       targetdir: '$(Pipeline.Workspace)/coverlet'
       reportTypes: 'Cobertura'
       verbosity: 'Verbose'

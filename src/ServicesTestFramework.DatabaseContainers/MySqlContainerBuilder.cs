@@ -10,7 +10,7 @@ public class MySqlContainerBuilder
     private string MountSourceFolderName { get; set; }
     private string SnapshotPath { get; set; }
     private string ContainerName { get; set; }
-    private string MySqlImageTagName { get; set; }
+    private string MySqlImageTagName { get; set; } = MySqlTestContainer.DefaultImage;
     private Dictionary<string, string> MysqlEntryPointParams { get; } = new Dictionary<string, string>();
     private Dictionary<string, string> MysqlEnvironmentVariables { get; } = new Dictionary<string, string>();
     private bool CleanupEnabled { get; set; } = true;

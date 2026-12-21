@@ -1,6 +1,6 @@
-﻿using System.Data.Common;
+using System.Data.Common;
 using Microsoft.Extensions.Configuration;
-using MySql.Data.MySqlClient;
+using MySqlConnector;
 using ServicesTestFramework.DatabaseContainers.Docker;
 
 namespace ServicesTestFramework.DatabaseContainers.Tests.Fixtures;
@@ -24,7 +24,7 @@ public static class MySqlDatabaseFixture
         if (environment.RestartDatabaseContainer)
             Connection = await CreateContainer(environment);
         else
-            Connection = ConnectToContainer(environment) ?? await CreateContainer(environment);
+            Connection = await ConnectToContainer(environment) ?? await CreateContainer(environment);
 
         ApplyMigrations(Connection);
     }
@@ -32,14 +32,14 @@ public static class MySqlDatabaseFixture
     [After(TestSession)]
     public static Task TestSessionTeardown() => Task.CompletedTask;
 
-    private static MySqlConnection ConnectToContainer(TestEnvironmentOptions environment)
+    private static async Task<MySqlConnection> ConnectToContainer(TestEnvironmentOptions environment)
     {
-        var isContainerRunning = DockerTools.ContainerExists(environment.TestContainerName);
+        var isContainerRunning = await DockerTools.ContainerExistsAsync(environment.TestContainerName);
 
         if (!isContainerRunning)
             return null;
 
-        var mysqlPort = DockerTools.GetMysqlPortForContainer(environment.TestContainerName);
+        var mysqlPort = await DockerTools.GetMysqlPortForContainerAsync(environment.TestContainerName);
         var connectionString = $"Server=localhost;Port={mysqlPort};Database={DatabaseName};Uid={Username};Pwd={DatabasePassword};allowUserVariables=true;";
 
         return new MySqlConnection(connectionString);
@@ -47,7 +47,7 @@ public static class MySqlDatabaseFixture
 
     private static async Task<DbConnection> CreateContainer(TestEnvironmentOptions environment)
     {
-        DockerTools.RemoveContainerIfExists(environment.TestContainerName);
+        await DockerTools.RemoveContainerIfExistsAsync(environment.TestContainerName);
 
         var containerBuilder = new MySqlContainerBuilder()
             .SetContainerName(environment.TestContainerName)

@@ -1,6 +1,6 @@
-﻿namespace ServicesTestFramework.DatabaseContainers.Tests.Fixtures;
+namespace ServicesTestFramework.DatabaseContainers.Tests.Fixtures;
 
-internal class TestEnvironmentOptions
+internal sealed class TestEnvironmentOptions
 {
     public const string Environment = "TestEnvironment";
 

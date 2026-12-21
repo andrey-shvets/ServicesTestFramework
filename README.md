@@ -1,6 +1,6 @@
 # Introduction
 
-This repository provides tools for running ASP.NET Core services locally in isolation.
+This repository provides tools for running ASP.NET Core services locally in isolation. Targets .NET 10.
 
 # Getting Started
 
@@ -9,9 +9,11 @@ This repository provides tools for running ASP.NET Core services locally in isol
 
 ## WebAppTools
 
+`TEntryPoint` is any public type in the service's assembly. For minimal hosting, expose the generated `Program` class by adding `public partial class Program;` to `Program.cs`.
+
 Example
 ```
-var factory = new WebApplicationBuilder<TEntryPoint>()
+var factory = new WebApplicationBuilder<Program>()
     .Swap<IPricingApiClient>(MockPricingApi.Object)
     .Swap<IVehicleCommonInfrastructure, TestVehicleCommonInfrastructure>()
     .AddConfiguration("appsettings.tests.json", optional: true, reloadOnChange: false)
@@ -53,9 +55,29 @@ This approach is not recommended. For reliable tests, they should be executed ag
 
 `ConfigureLogging(Action<ILoggingBuilder> loggingConfiguration)`
 
+### AddFakeLogging
+
+`AddFakeLogging()`
+
+`AddFakeLogging(Action<FakeLogCollectorOptions> configureCollector)`
+
+Captures the service's log records in memory (`Microsoft.Extensions.Diagnostics.Testing`). Works with any test framework.
+
+Example
+```
+var factory = new WebApplicationBuilder<Program>()
+    .AddFakeLogging(options => options.OutputSink = Console.WriteLine)
+    .Build();
+
+// ... call the service ...
+
+var logs = factory.Services.GetFakeLogCollector();
+logs.GetSnapshot().Should().Contain(r => r.Level == LogLevel.Error);
+```
+
 ### AddMockAuthentication
 
-`AddMockAuthentication(string authScheme = JwtBearerDefaults.AuthenticationScheme)`
+`AddMockAuthentication()`
 
 ### Authentication Mock
 
@@ -82,6 +104,18 @@ Check tests for usage examples.
 # Tests
 
 To execute tests you need to have docker installed and running. Not all of the tests require docker but some do.
+
+`ServicesTestFramework.DatabaseContainers.Tests` needs Docker running with Linux containers. `ServicesTestFramework.WebAppTools.Tests` does not need Docker.
+
+Run all tests:
+```
+dotnet test
+```
+
+Run the tests of one class:
+```
+dotnet run --project tests/ServicesTestFramework.WebAppTools.Tests -- --treenode-filter "/*/*/ConfigureServicesExtensionsTests/*"
+```
 
 # Known Issues
 
